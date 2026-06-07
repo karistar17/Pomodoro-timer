@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pomodoro Timer 🍅</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0a0f;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  #app {
+    background: #0f0f13;
+    border-radius: 24px;
+    width: 360px;
+    padding: 2.5rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  #glow {
+    position: absolute;
+    top: 30%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    transition: background 0.6s;
+    z-index: 0;
+  }
+  #counter {
+    position: absolute;
+    top: 18px; right: 20px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.25);
+    z-index: 1;
+  }
+  #tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 2rem;
+    z-index: 1;
+  }
+  .tab {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: transparent;
+    color: rgba(255,255,255,0.4);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  #clock-wrap {
+    position: relative;
+    width: 260px; height: 260px;
+    z-index: 1;
+  }
+  #clock-svg { position: absolute; top: 0; left: 0; }
+  #center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -52%);
+    text-align: center;
+  }
+  #time-text {
+    font-size: 48px;
+    font-weight: 500;
+    color: #fff;
+    letter-spacing: -1px;
+    line-height: 1;
+    transition: text-shadow 0.5s;
+  }
+  #session-lbl {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    margin-top: 6px;
+    letter-spacing: 2px;
+  }
+  #controls {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 2rem;
+    z-index: 1;
+  }
+  .ctrl {
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.6);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s;
+    font-family: inherit;
+    width: 46px; height: 46px;
+  }
+  #play-btn { width: 62px; height: 62px; font-size: 22px; }
+  #dots {
+    display: flex;
+    gap: 10px;
+    margin-top: 1.5rem;
+    z-index: 1;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    transition: background 0.4s, box-shadow 0.4s;
+  }
+  #msg {
+    margin-top: 1rem;
+    font-size: 13px;
+    color: rgba(255,255,255,0.45);
+    height: 20px;
+    z-index: 1;
+    text-align: center;
+  }
+  #share-btn {
+    margin-top: 1.2rem;
+    padding: 8px 22px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.5);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.3s;
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="glow"></div>
+  <div id="counter">🍅 × 0</div>
+
+  <div id="tabs">
+    <button class="tab" onclick="switchMode('focus')">Foco</button>
+    <button class="tab" onclick="switchMode('short')">Pausa curta</button>
+    <button class="tab" onclick="switchMode('long')">Pausa longa</button>
+  </div>
+
+  <div id="clock-wrap">
+    <svg id="clock-svg" width="260" height="260" viewBox="0 0 260 260">
+      <circle cx="130" cy="130" r="108" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10"/>
+      <g id="ticks"></g>
+      <circle id="prog" cx="130" cy="130" r="108" fill="none"
+        stroke="#FF6B6B" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="678.58" stroke-dashoffset="0"
+        transform="rotate(-90 130 130)"
+        style="transition: stroke-dashoffset 0.9s linear, stroke 0.5s;"/>
+    </svg>
+    <div id="center">
+      <div style="margin-bottom:4px;">
+        <svg viewBox="0 0 80 80" width="54" height="54" id="tomato-svg" style="transition:filter 0.3s;">
+          <ellipse cx="40" cy="16" rx="5" ry="9" fill="#4CAF50" transform="rotate(-20 40 16)" opacity="0.9"/>
+          <ellipse cx="40" cy="16" rx="5" ry="9" fill="#4CAF50" transform="rotate(20 40 16)" opacity="0.9"/>
+          <ellipse cx="40" cy="13" rx="3" ry="7" fill="#66BB6A"/>
+          <circle cx="40" cy="46" r="28" fill="#E53935"/>
+          <circle cx="40" cy="46" r="28" fill="url(#tg)"/>
+          <ellipse cx="32" cy="36" rx="8" ry="5" fill="rgba(255,255,255,0.18)" transform="rotate(-15 32 36)"/>
+          <defs>
+            <radialGradient id="tg" cx="40%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#FF7043"/>
+              <stop offset="100%" stop-color="#B71C1C"/>
+            </radialGradient>
+          </defs>
+        </svg>
+      </div>
+      <div id="time-text">25:00</div>
+      <div id="session-lbl">SESSÃO 1</div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button class="ctrl" onclick="resetTimer()" title="Reiniciar">↺</button>
+    <button class="ctrl" id="play-btn" onclick="toggleTimer()" title="Iniciar">▶</button>
+    <button class="ctrl" onclick="skipSession()" title="Pular">⏭</button>
+  </div>
+
+  <div id="dots">
+    <div class="dot" id="d0"></div>
+    <div class="dot" id="d1"></div>
+    <div class="dot" id="d2"></div>
+    <div class="dot" id="d3"></div>
+  </div>
+
+  <div id="msg"></div>
+  <button id="share-btn" onclick="handleShare()">↗ Compartilhar progresso</button>
+</div>
+
+<script>
+const MODES = {
+  focus: { label:'Foco', minutes:25, accent:'#FF6B6B', glow:'rgba(255,107,107,0.28)', msg:'Pomodoro concluído! 🍅' },
+  short: { label:'Pausa curta', minutes:5, accent:'#6BFFB8', glow:'rgba(107,255,184,0.22)', msg:'Pausa curta finalizada ☕' },
+  long:  { label:'Pausa longa', minutes:15, accent:'#6BB5FF', glow:'rgba(107,181,255,0.22)', msg:'Pausa longa finalizada 🌿' },
+};
+const CIRC = 2 * Math.PI * 108;
+
+let mode = 'focus', remaining = 25*60, running = false, interval = null;
+let pomoDone = 0;
+
+const prog = document.getElementById('prog');
+const timeEl = document.getElementById('time-text');
+const lblEl = document.getElementById('session-lbl');
+const playBtn = document.getElementById('play-btn');
+const msgEl = document.getElementById('msg');
+const glowEl = document.getElementById('glow');
+const counterEl = document.getElementById('counter');
+const tomatoEl = document.getElementById('tomato-svg');
+
+// draw ticks
+const ticksG = document.getElementById('ticks');
+for (let i = 0; i < 60; i++) {
+  const ang = (i / 60) * 2 * Math.PI - Math.PI / 2;
+  const r1 = i % 5 === 0 ? 96 : 100, r2 = 104;
+  const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+  line.setAttribute('x1', 130 + r1 * Math.cos(ang));
+  line.setAttribute('y1', 130 + r1 * Math.sin(ang));
+  line.setAttribute('x2', 130 + r2 * Math.cos(ang));
+  line.setAttribute('y2', 130 + r2 * Math.sin(ang));
+  line.setAttribute('stroke', i % 5 === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.07)');
+  line.setAttribute('stroke-width', i % 5 === 0 ? '1.5' : '1');
+  ticksG.appendChild(line);
+}
+
+function applyMode() {
+  const c = MODES[mode];
+  prog.setAttribute('stroke', c.accent);
+  glowEl.style.background = c.glow;
+  timeEl.style.textShadow = `0 0 30px ${c.accent}55`;
+  playBtn.style.border = `1px solid ${c.accent}55`;
+  playBtn.style.background = `${c.accent}22`;
+  playBtn.style.color = c.accent;
+  document.querySelectorAll('.tab').forEach((b, i) => {
+    const k = ['focus','short','long'][i];
+    b.style.border = k === mode ? `1px solid ${c.accent}55` : '1px solid rgba(255,255,255,0.1)';
+    b.style.background = k === mode ? `${c.accent}18` : 'transparent';
+    b.style.color = k === mode ? c.accent : 'rgba(255,255,255,0.4)';
+  });
+}
+
+function updateDisplay() {
+  const m = String(Math.floor(remaining / 60)).padStart(2,'0');
+  const s = String(remaining % 60).padStart(2,'0');
+  timeEl.textContent = m + ':' + s;
+  const total = MODES[mode].minutes * 60;
+  const offset = CIRC * (1 - remaining / total);
+  prog.style.strokeDashoffset = offset;
+  lblEl.textContent = mode === 'focus'
+    ? 'SESSÃO ' + ((pomoDone % 4) + 1)
+    : MODES[mode].label.toUpperCase();
+}
+
+function updateDots() {
+  const idx = pomoDone % 4;
+  const c = MODES[mode].accent;
+  for (let i = 0; i < 4; i++) {
+    const d = document.getElementById('d' + i);
+    if (i < idx) {
+      d.style.background = c;
+      d.style.boxShadow = `0 0 6px ${c}88`;
+    } else if (i === idx) {
+      d.style.background = c + '66';
+      d.style.boxShadow = 'none';
+    } else {
+      d.style.background = 'rgba(255,255,255,0.12)';
+      d.style.boxShadow = 'none';
+    }
+  }
+}
+
+function stopTimer() {
+  clearInterval(interval);
+  running = false;
+  playBtn.textContent = '▶';
+}
+
+function playAlarm() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523.25,659.25,783.99,1046.5].forEach((freq,i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'sine'; osc.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.22;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.13, t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+      osc.start(t); osc.stop(t + 0.5);
+    });
+  } catch(e) {}
+}
+
+function onFinish(skipped) {
+  stopTimer();
+  playAlarm();
+  tomatoEl.style.filter = 'brightness(1.4)';
+  setTimeout(() => tomatoEl.style.filter = 'brightness(1)', 600);
+  if (mode === 'focus') {
+    pomoDone++;
+    counterEl.textContent = '🍅 × ' + pomoDone;
+    msgEl.textContent = skipped ? 'Sessão pulada.' : MODES.focus.msg;
+    const next = pomoDone % 4 === 0 ? 'long' : 'short';
+    setTimeout(() => switchMode(next), 900);
+  } else {
+    msgEl.textContent = skipped ? 'Pausa pulada.' : MODES[mode].msg;
+    setTimeout(() => switchMode('focus'), 900);
+  }
+}
+
+function switchMode(m) {
+  stopTimer();
+  mode = m;
+  remaining = MODES[m].minutes * 60;
+  msgEl.textContent = '';
+  applyMode();
+  updateDisplay();
+  updateDots();
+}
+
+function toggleTimer() {
+  if (running) {
+    stopTimer();
+  } else {
+    running = true;
+    playBtn.textContent = '⏸';
+    interval = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) { remaining = 0; updateDisplay(); onFinish(false); }
+      else updateDisplay();
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  stopTimer();
+  remaining = MODES[mode].minutes * 60;
+  msgEl.textContent = '';
+  updateDisplay();
+}
+
+function skipSession() { onFinish(true); }
+
+async function handleShare() {
+  const text = `🍅 Usando a Técnica Pomodoro!\n⏱ Foco: 25min | ☕ Pausa: 5min | 🌿 Pausa longa: 15min\nPomodoros hoje: ${pomoDone} ✅`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Pomodoro Timer', text });
+    } else {
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById('share-btn');
+      btn.textContent = '✓ Copiado!';
+      btn.style.color = '#6BFFB8';
+      btn.style.background = 'rgba(107,255,184,0.15)';
+      setTimeout(() => {
+        btn.textContent = '↗ Compartilhar progresso';
+        btn.style.color = 'rgba(255,255,255,0.5)';
+        btn.style.background = 'rgba(255,255,255,0.05)';
+      }, 2000);
+    }
+  } catch(e) {}
+}
+
+applyMode();
+updateDisplay();
+updateDots();
+</script>
+</body>
+</html>
